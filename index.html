@@ -7,14 +7,17 @@
 <meta name="robots" content="noindex">
 <title>Traditsiooniline aasta esimene Vennaseine</title>
 <script>
-/* ╔══════════════════════════════════════════════════════════════╗
-   ║  Austatud Vend
-   ║Austatud Meister - Peeter Põllumäe - kutsub Sind koos kaaslasega traditsioonilisele aasta esimesele Vennaseinele. Vennaseine toimub seekord pitseerias nimega Margherita ning see on mõeldud laiemale koosseisule kui oleme tavapäraselt harjunud. Loodatavasti leiavad paljud vennad ja nende kaasad võimaluse sellel toredal, juba teisel sellisel, ühineda.
-   ╚══════════════════════════════════════════════════════════════╝ */
-const SISSEJUHATUS = `
+/* ===== MEISTRI NIMI – kirjuta jutumärkide vahele, /nimi/ asemele ===== */
+const MEISTRI_NIMI = "/nimi/";
 
+/* ===== SISSEJUHATUS ===== */
+const SISSEJUHATUS = `
+Austatud Vend
+
+Austatud Meister ${MEISTRI_NIMI} kutsub Sind koos kaaslasega traditsioonilisele aasta esimesele Vennaseinele.
+
+Vennaseine toimub seekord pitseerias nimega Margherita ning see on mõeldud nii vendadele kui ka nende kaasadele. Loodetavasti leiavad paljud vennad ja nende kaasad võimaluse sellel toredal, juba teisel sellisel õhtul osaleda.
 `;
-/* ═══════════════ SISSEJUHATAVA TEKSTI LÕPP ═══════════════ */
 
 /* ===== SEADED – muuda ainult seda plokki ===== */
 const SEADED = {
@@ -53,7 +56,7 @@ header img{display:block;margin:0 auto;width:clamp(150px,40vw,200px);height:auto
 h1{font-size:clamp(2.35rem,9.4vw,3.9rem);margin:30px 0 18px}
 h1 span{color:var(--kuld);display:block}
 .silt{font-size:1.2rem;color:var(--hele)}
-.sissejuhatus{font-size:clamp(1.3rem,5.6vw,1.6rem);line-height:1.45;max-width:27em;margin:28px auto 0;white-space:pre-line;text-wrap:pretty;overflow-wrap:anywhere}
+.sissejuhatus{color:var(--kuld);font-size:clamp(1.3rem,5.6vw,1.6rem);line-height:1.45;max-width:27em;margin:28px auto 0;white-space:pre-line;text-wrap:pretty;overflow-wrap:anywhere}
 nav{position:sticky;top:0;z-index:5;background:var(--oo);border-block:1px solid var(--joon)}
 nav .sees{display:flex;padding:0 12px;overflow-x:auto}
 nav a{color:var(--hele);text-decoration:none;padding:12px 10px}
