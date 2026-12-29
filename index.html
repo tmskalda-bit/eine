@@ -25,7 +25,6 @@ const SEADED = {
   kuupaev: "2027-01-04",
   tahtaeg: "",                // viimane vastamise päev, nt "2027-01-02". Tühi = avatud õhtusöögi päevani
   hind: 30,                   // € inimese kohta
-  makse: { saaja: "", iban: "", selgitus: "Vennaseine, sinu nimi" },   // tühjad read jäävad lehelt välja
   pohiroad: [                 // [lühinimi, täisnimetus]
     ["Lõhe", "Grillitud lõhe salati ja rosmariinikartuliga"],
     ["Sea sisefilee", "Sea sisefilee medaljonid piprakastmes, rosmariinikartuli ja lisandiga"],
@@ -93,9 +92,6 @@ button.vaike{padding:7px 14px;font-weight:400;font-size:1.05rem;background:none;
 .kokku{font-size:1.15rem;margin:0 0 14px}
 .rida{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--joon)}
 .rida span{display:block;min-width:0;overflow-wrap:anywhere} .rida>:last-child:not(:first-child){flex:none;text-align:right}
-.makstud{color:var(--ok)}
-.link{background:none;border:0;padding:4px 0;color:var(--hobe);font-size:.95rem;font-weight:400;text-decoration:underline}
-.link:hover{background:none;color:var(--hele)}
 footer{height:70px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -117,6 +113,8 @@ footer{height:70px}
     <dt>19.00</dt><dd>Sellest tunnist on laud meile broneeritud. Tervituseks pakutakse klaas mulli ja suupisteid.</dd>
     <dt>20.00</dt><dd>Kella kaheksa paiku on oodata vendade pidulikku saabumist. Laudadel ootavad külmad eelroad.</dd>
     <dt>Hind</dt><dd><span id="hind"></span> inimese kohta. Hind sisaldab eelrooga, pearooga, magustoitu, tervitusjooki ja klaasi punast või valget veini.</dd>
+    <dt>Vastus</dt><dd>Palume võimalusel anda oma tulekust või mittetulekust ja toiduvalikust teada <strong>2. jaanuariks 2027</strong>.</dd>
+    <dt>Maksmine</dt><dd>Toidu ja lisajookide eest tasutakse kohapeal.</dd>
   </dl></div></section>
   <section id="menuu"><h2>Menüü</h2><div class="kaart menuu"><dl>
     <dt>Esimene käik</dt><dd>Jagatavad eelroad ja suupisted: singid, juustud, mereannid, salatid jne</dd>
@@ -126,6 +124,7 @@ footer{height:70px}
   <section id="vasta"><h2>Vasta</h2><div class="kaart">
     <p id="kinni" hidden style="margin:0">Vastamine on lõppenud. Muudatuste jaoks võta ühendust korraldajaga.</p>
     <form id="vorm" novalidate>
+      <p style="margin:0 0 18px">Palume vastata võimalusel 2. jaanuariks.</p>
       <label for="nimi">Ees- ja perekonnanimi</label><input type="text" id="nimi" maxlength="60" autocomplete="name">
       <div class="hall" id="vihje">Vastuse muutmiseks kirjuta sama nimi uuesti.</div>
       <fieldset><legend>Kas osaled?</legend><div class="valik kolm">
@@ -139,9 +138,8 @@ footer{height:70px}
     </form>
     <div class="teade" id="teade" role="status"></div>
   </div></section>
-  <section id="osalejad"><h2>Osalejad ja maksmine</h2>
-    <div class="kaart" id="makseinfo" hidden><dl></dl></div>
-    <div class="kaart"><div id="nimekiri">Laen…</div><div class="teade viga" id="makseteade" role="status"></div></div>
+  <section id="osalejad"><h2>Osalejad</h2>
+    <div class="kaart"><div id="nimekiri">Laen…</div></div>
   </section>
 </main><footer></footer>
 <script>
@@ -168,10 +166,6 @@ if (S.uudised.length) {
   $("uudised").hidden = false;
   $("uudised").innerHTML = uudis(uus) + (vanad.length ? `<details><summary>Varasemad uuendused</summary>${vanad.map(uudis).join("")}</details>` : "");
 }
-if (S.makse.iban) {
-  $("makseinfo").hidden = false;
-  $("makseinfo").firstChild.innerHTML = [["Saaja", S.makse.saaja], ["Konto", S.makse.iban], ["Selgitus", S.makse.selgitus]].filter(r => r[1]).map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("");
-}
 $("demo").hidden = !!S.apiUrl;
 if (tana > paev(S.tahtaeg || S.kuupaev)) { $("vorm").hidden = true; $("kinni").hidden = false; }
 
@@ -180,8 +174,7 @@ async function api(keha) {
   if (!S.apiUrl) {   // näidisrežiim
     if (keha) {
       const v = vastused.find(v => norm(v.nimi) === norm(keha.nimi));
-      if (keha.type === "makse") v.makstud = keha.makstud;
-      else vastused = [...vastused.filter(x => x !== v), {...keha, makstud: !!v?.makstud && v.inimesi === keha.inimesi}];
+      vastused = [...vastused.filter(x => x !== v), keha];
     }
     return vastused;
   }
@@ -203,16 +196,10 @@ async function lae() {
 function naita() {
   const tulevad = vastused.filter(v => v.inimesi > 0), ei = vastused.filter(v => !v.inimesi);
   const sum = l => l.reduce((s, v) => s + v.inimesi, 0), roogi = r => tulevad.flatMap(v => v.road).filter(x => x === r).length;
-  $("nimekiri").innerHTML = (tulevad.length ? `<p class="kokku"><strong>Osaleb ${sum(tulevad)}, makstud ${sum(tulevad.filter(v => v.makstud))}</strong><br>
+  $("nimekiri").innerHTML = (tulevad.length ? `<p class="kokku"><strong>Osaleb ${sum(tulevad)}</strong><br>
       <span class="hall">${S.pohiroad.map(r => `${esc(r[0])} ${roogi(r[0])}`).join(" · ")}</span></p>` : "<p class=kokku>Keegi pole veel vastanud. Ole esimene!</p>")
-    + tulevad.map((v, i) => `<div class="rida"><span><strong>${esc(v.nimi)}</strong>${v.inimesi === 2 ? " + kaaslane" : ""}<span class="hall">${esc(v.road.join(", "))} · ${v.inimesi * S.hind} €</span></span>
-      <span>${v.makstud ? `<span class="makstud">✓ Makstud</span><button type="button" class="link" data-i="${i}">Võta tagasi</button>` : `<button type="button" class="vaike" data-i="${i}">Olen maksnud</button>`}</span></div>`).join("")
+    + tulevad.map(v => `<div class="rida"><span><strong>${esc(v.nimi)}</strong>${v.inimesi === 2 ? " + kaaslane" : ""}<span class="hall">${esc(v.road.join(", "))}</span></span></div>`).join("")
     + (ei.length ? `<div class="rida"><span><strong>Ei osale:</strong> ${ei.map(v => esc(v.nimi)).join(", ")}</span></div>` : "");
-  $("nimekiri").querySelectorAll("[data-i]").forEach(b => b.onclick = async () => {
-    const v = tulevad[b.dataset.i]; b.disabled = true; $("makseteade").textContent = "";
-    try { vastused = await api({type: "makse", nimi: v.nimi, makstud: !v.makstud}); naita(); }
-    catch { b.disabled = false; $("makseteade").textContent = VIGA; }
-  });
 }
 
 /* ---- vorm ---- */
@@ -242,7 +229,7 @@ $("vorm").onsubmit = async e => {
     vastused = await api({type: "vastus", nimi, inimesi, road, summa: inimesi * S.hind, markus: inimesi ? $("markus").value.trim() : ""});
     try { localStorage.setItem("vennaseine-nimi", nimi); } catch {}
     naita(); taida();
-    teade(inimesi ? `Kirjas! Sinu summa on ${inimesi * S.hind} €. Kui oled maksnud, märgi see allpool nimekirjas ära.` : "Kirjas. Kahju, et sa ei saa tulla!");
+    teade(inimesi ? `Kirjas! Sinu summa on ${inimesi * S.hind} €. Tasumine toimub kohapeal.` : "Kirjas. Kahju, et sa ei saa tulla!");
   } catch { teade(VIGA, true); }
   $("saada").disabled = false;
 };
